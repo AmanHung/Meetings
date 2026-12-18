@@ -24,7 +24,7 @@
     <!-- 頂部標題與搜尋區 -->
     <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md shadow-sm border-b border-slate-200 px-4 py-4 sm:px-6">
         <div class="max-w-3xl mx-auto">
-            <div class="flex items-center justify-between mb-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <h1 class="text-xl sm:text-2xl font-black text-teal-800 flex items-center gap-2">
                     <div class="bg-teal-600 p-1.5 rounded-lg text-white">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -33,12 +33,15 @@
                     </div>
                     豐原醫院藥劑科會議紀錄
                 </h1>
-                <a href="https://script.google.com/macros/s/AKfycbxUfBHRAP-IYsZ6IGpN4icI8FFWnpsIp2GL7caIzq7ePoNr3Zk7Xf-cKqWPb8J2qdQjFw/exec" 
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="openMaker" class="inline-flex items-center bg-teal-700 text-white text-sm px-3 py-2 rounded-xl hover:bg-teal-800 font-bold">製作紀錄</button>
+                    <a href="https://script.google.com/macros/s/AKfycbxUfBHRAP-IYsZ6IGpN4icI8FFWnpsIp2GL7caIzq7ePoNr3Zk7Xf-cKqWPb8J2qdQjFw/exec"
                    target="_blank" 
-                   class="inline-flex items-center bg-teal-600 text-white text-sm px-3 py-2 rounded-xl hover:bg-teal-700 transition-all font-bold shadow-md shadow-teal-100 active:scale-95">
+                   class="inline-flex items-center bg-teal-50 text-teal-800 text-sm px-3 py-2 rounded-xl hover:bg-teal-100 transition-all font-bold shadow-md shadow-teal-100 active:scale-95">
                     <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
-                    上傳
+                    上傳定稿
                 </a>
+                </div>
             </div>
             
             <div class="flex flex-col sm:flex-row gap-2">
@@ -56,6 +59,10 @@
         </div>
     </header>
 
+    <dialog id="maker" style="padding:0;border:0;border-radius:16px;width:min(1260px,98vw);height:96dvh;max-height:98dvh;max-width:99vw;margin:auto">
+        <iframe id="composer" title="製作會議紀錄" style="border:0;width:100%;height:100%"></iframe>
+    </dialog>
+    <style>#maker::backdrop{background:#0f2537aa}body:has(#maker[open]){overflow:hidden}</style>
     <!-- 內容清單 -->
     <main class="max-w-3xl mx-auto mt-4 px-4 sm:px-6">
         <div id="meetingList" class="flex flex-col gap-4">
@@ -124,6 +131,12 @@
             return url.includes('drive.google.com') ? url.replace(/\/view.*|\/edit.*/, '/preview') : url;
         }
 
+        function safeFile(file) {
+            if (!file || !/^https:\/\/(?:drive|docs)\.google\.com\/[^'"<>\s\\]+$/.test(file.url)) return null;
+            const node=document.createElement('span');
+            node.textContent=String(file.name);
+            return {name:node.innerHTML.replaceAll('"','&quot;'),url:file.url.replaceAll('&','&amp;')};
+        }
         function renderCards(data) {
             const listContainer = document.getElementById('meetingList');
             listContainer.innerHTML = '';
@@ -134,7 +147,8 @@
             }
             document.getElementById('noDataMessage').classList.add('hidden');
 
-            data.forEach(item => {
+            data.forEach(raw => {
+                const item={...raw,recordData:safeFile(raw.recordData),attachmentData:(raw.attachmentData||[]).map(safeFile).filter(Boolean)};
                 // 會議主檔
                 const recordHTML = item.recordData ? `
                     <div class="flex items-center gap-2 overflow-hidden">
@@ -265,7 +279,7 @@
         async function fetchMeetingData() {
             try {
                 const res = await fetch(GAS_URL + '?action=getMeetings');
-                meetingData = await res.json();
+                meetingData = (await res.json()).filter(i=>/^\d{4}-\d\d-\d\d$/.test(i.date) && /^\d+$/.test(i.timestamp));
                 renderCards(meetingData);
                 updateYearFilter(meetingData);
             } catch (e) { 
@@ -301,7 +315,25 @@
             document.getElementById('searchInput').oninput(); 
         };
 
+        const maker=document.getElementById('maker'), composer=document.getElementById('composer');
+        document.getElementById('openMaker').onclick=()=>{
+                if(!composer.hasAttribute('src')||composer.dataset.done) {
+                    composer.src='compose.html';
+                    delete composer.dataset.done;
+                }
+            maker.showModal();
+        };
+        window.addEventListener('message',e=>{
+            if(e.origin!==location.origin || e.source!==composer.contentWindow) return;
+            if(e.data==='close') maker.close();
+            if(e.data==='published'){
+                composer.dataset.done='1';
+                document.getElementById('searchInput').value='';
+                fetchMeetingData();
+            }
+        });
         window.onload = fetchMeetingData;
     </script>
 </body>
 </html>
+

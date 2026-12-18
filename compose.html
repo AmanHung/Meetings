@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'; style-src 'unsafe-inline'">
+<title>製作會議紀錄</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#19333d;background:#f3f7f8;font:15px/1.6 "Microsoft JhengHei",sans-serif}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{background:#fff;padding:14px 4%;border-bottom:1px solid #dae6e7}h1,h2,p{margin:0}h1{font-size:21px;color:#115e59}h2{font-size:18px;margin-bottom:12px}main{max-width:1100px;margin:auto;padding:18px 3%}nav{color:#64748b;margin:0 0 18px;gap:0}nav span{flex:1;text-align:center;padding:10px 0;border-bottom:3px solid #dae4e7}nav .on{border-color:#0f766e;color:#0f766e;font-weight:bold}
+section{background:white;border:1px solid #dce6e9;padding:22px;border-radius:15px;min-width:0}
+.grid{display:grid;grid-template-columns:2fr 3fr;gap:16px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label,summary{font-weight:bold;display:block;margin:9px 0;font-size:14px}summary{display:list-item;cursor:pointer;color:#0f766e}
+input,textarea,button,a{font:inherit;color:inherit}input:not([type=checkbox]),textarea{min-width:0;width:100%;display:block;background:white;border:1px solid #c9d6dc;border-radius:8px;padding:9px;margin-top:4px;font-weight:400}
+textarea{resize:vertical;line-height:1.8}input[type=checkbox]{accent-color:#0f766e;width:16px;height:16px;vertical-align:middle}
+button,a{cursor:pointer;padding:10px 16px;border:0;border-radius:9px;color:#115e59;background:#e6f4f1;text-decoration:none;font-weight:bold}
+.primary{background:#0f766e;color:white}button:disabled{opacity:.55;cursor:default}small,.info{display:block;color:#536777;font-size:14px}
+.row{margin-top:14px}.files{overflow-wrap:anywhere}.files button{padding:2px 7px;margin-left:6px}#editor{min-height:50vh;font-size:16px}
+#message{padding:12px 0;color:#9d3a1e;font-weight:bold}#message:empty,[hidden]{display:none!important}
+#preview{white-space:pre-wrap;overflow-wrap:anywhere;font:17px/1.85 '標楷體',serif;padding:16px 0;border-top:1px solid #dae6e7}
+fieldset{border:0;margin:0;padding:0;min-width:0}.pair>*{min-width:0}#access{max-width:420px}#result{color:#065f46;font-weight:bold}a:focus,button:focus,input:focus,textarea:focus{outline:2px solid #14b8a6}
+@media(max-width:700px){.grid{grid-template-columns:1fr}section{padding:15px}nav{font-size:13px}h1{font-size:18px}}
+</style><script defer src="fflate.js"></script><script defer src="files.js"></script><script defer src="compose.js"></script></head>
+<body>
+<header><h1>藥劑科　製作會議紀錄</h1><button id="close">返回清單</button></header>
+<main><nav><span>1　會議資料</span><span>2　審閱草稿</span><span>3　定稿公告</span></nav>
+<fieldset id="work">
+<div id="source" class="grid">
+<section><h2>基本資料</h2>
+<form id="info">
+<div class="pair"><label>會議日期<input name="date" type="date" required></label><label>年度第幾次<input name="num" type="number" min="1" max="999"></label></div>
+<label>會議名稱<input name="title" maxlength="45" required value="學術討論會暨科務會議"></label>
+<div class="pair"><label>開始時間<input name="start" type="time"></label><label>散會時間<input name="end" type="time"></label></div>
+<label>地點<input name="place" value="藥劑科會議室"></label>
+<div class="pair"><label>主席<input name="chair"></label><label>紀錄人<input name="writer"></label></div>
+<label>出席人員<input name="people" value="如簽到表"></label>
+</form></section>
+<section><h2>逐字稿與附件</h2>
+<label>匯入逐字稿（TXT、DOCX）<input type="file" id="transcript" accept=".txt,.docx"></label>
+<textarea id="text" rows="6" placeholder="也可以直接貼上逐字稿…" aria-label="逐字稿"></textarea>
+<label>加入參考附件<input type="file" id="files" multiple accept=".pdf,.pptx,.docx,.xlsx,.txt,.csv"></label>
+<small>最多 10 份，合計 18 MB。附件依加入順序編號，已編號的檔名請依序加入。</small>
+<div id="list" class="files"></div>
+<label><input type="checkbox" id="consent"> 我已去識別化並獲授權，接受將逐字稿、附件名稱、Office 及文字檔的文字與完整 PDF 傳至 Google Apps Script 和 Gemini API 產生草稿。</label>
+<small>Office 檔中的圖片不會解析。草稿只留在本分頁，關閉前請下載。</small>
+</section></div>
+<section id="review" hidden>
+<div class="row"><h2>校對會議紀錄</h2><button id="draftSave">下載草稿</button></div>
+<p class="info">可直接修改全文。請核對人名、日期、數字、附件與主席裁示，並處理所有「待確認」。</p>
+<textarea id="editor" aria-label="會議紀錄草稿"></textarea>
+<div class="row"><button id="back">返回資料</button><button id="finalize" class="primary">確認定稿並產生 Word</button></div></section>
+<section id="final" hidden><h2 id="filename"></h2><div id="preview"></div>
+<h2>公告附件</h2><p class="info">勾選要一併公告的原始附件。逐字稿不會上傳至公告清單。</p>
+<div class="files" id="selection"></div>
+<label><input id="approve" type="checkbox"> 已核對定稿與勾選的附件，同意存入原 Google Drive 資料夾並在公開會議網站列出檔名與連結。</label>
+<div class="row"><button id="edit">繼續修改</button><a id="download">下載 Word</a><button id="publish" disabled class="primary">確認公告</button></div>
+<p id="result" role="status"></p></section>
+<div id="credentials"><label>製作授權碼<input id="access" type="password" autocomplete="off" placeholder="由管理者設定，非 API 金鑰"></label></div>
+<div id="actions" class="row"><button id="manual">使用空白格式</button><button id="resume" hidden>回到草稿</button><button id="generate" class="primary">產生 AI 草稿</button></div>
+</fieldset>
+<p id="message" role="status"></p>
+</main></body></html>
