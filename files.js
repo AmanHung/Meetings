@@ -28,7 +28,20 @@ async function extract(file){
             const v=nodes(c,'v')[0]?.textContent||'';
             return c.getAttribute('t')==='s'?strings[v]:nodes(c,'is')[0]?.textContent||v;
         }).join('\t')).join('\n');
-        return nodes(doc,'p').map(p=>nodes(p,'t').map(n=>n.textContent).join('')).join('\n');
+        const line=p=>nodes(p,'t').map(n=>n.textContent).join('');
+        if(k.startsWith('ppt/')){
+            // Keep slide tables aligned, including empty schedule cells.
+            const isCell=p=>p.parentNode?.parentNode?.localName==='tc';
+            const text=nodes(doc,'p').filter(p=>!isCell(p)).map(line);
+            for(const table of nodes(doc,'tbl')){
+                text.push('表格（每列以｜分欄，空欄表示未填）');
+                for(const row of nodes(table,'tr')){
+                    text.push(nodes(row,'tc').map(c=>nodes(c,'p').map(line).join(' ').trim()||'〔空〕').join('｜'));
+                }
+            }
+            return text.join('\n');
+        }
+        return nodes(doc,'p').map(line).join('\n');
     }).join('\n').trim();
     if(!text)throw Error(file.name+' 沒有可讀文字，請轉成 PDF 或文字檔。');
     return text;
