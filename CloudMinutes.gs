@@ -3,9 +3,7 @@ function doPost(e) {
   try {
     const p = JSON.parse(e.postData.contents);
     const props = PropertiesService.getScriptProperties();
-    const secret = props.getProperty('MEETING_ACCESS');
-    if (!secret || secret.length < 16) throw Error('尚未設定製作授權碼，請聯絡管理者。');
-    if (p.access !== secret) throw Error('製作授權碼不正確。');
+    if (!p.access || typeof p.access !== 'string' || p.access !== ADMIN_PASSWORD) throw Error('管理密碼不正確。');
     if (p.action === 'draft' && p.consent === true) return createJsonResponse({ok:true,body:makeMinutes_(p,props)});
     if (p.action === 'publish' && p.approved === true) return createJsonResponse(postMinutes_(p));
     throw Error('請先確認操作。');

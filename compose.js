@@ -86,7 +86,7 @@ async function generate(ai){
     let body=blank;
     if(ai){
         const text=$('text').value.trim();
-        if(!text||!$('access').value||!$('consent').checked)throw Error('請提供逐字稿、製作授權碼並確認資料傳送範圍。');
+        if(!text||!$('access').value||!$('consent').checked)throw Error('請提供逐字稿、管理密碼並確認資料傳送範圍。');
         hold('正在讀取附件並整理草稿，請保持分頁開啟。');
         const refs=[];
         for(const [i,f] of files.entries()){
@@ -126,7 +126,7 @@ task('finalize',()=>{
 function verificationDate(date){const [y,m,d]=date.split('-').map(Number);return (y-1911)+' 年 '+m+' 月 '+d+' 日'}
 $('approve').onchange=()=>{$('publish').disabled=!$('approve').checked||published};
 task('publish',async()=>{
-    if(!finalDoc||!$('approve').checked||!$('access').value||reviewVersion!==version)throw Error('請核對定稿、製作授權碼及公告範圍。');
+    if(!finalDoc||!$('approve').checked||!$('access').value||reviewVersion!==version)throw Error('請核對定稿、管理密碼及公告範圍。');
     const picked=[...$('selection').querySelectorAll('input')].flatMap((c,i)=>c.checked?[i]:[]);
     if(!confirm('確定在原會議網站公告 '+meeting.date+' 的 Word 定稿及 '+picked.length+' 份附件？'))return;
     hold('正在公告，請勿重複送出。');
