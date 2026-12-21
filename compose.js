@@ -106,11 +106,31 @@ $('draftSave').onclick=()=>{
     const a=document.createElement('a');a.href=URL.createObjectURL(makeWord($('editor').value));a.download=meeting.date+'_草稿.docx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 };
 function resetApproval(){$('approve').checked=false;$('publish').disabled=true}
+function missingDecision(text){
+    let section='',item='',resolved=false;
+    for(const raw of [...text.split(/\r?\n/),'參、散會']){
+        const line=raw.trim();
+        if(!line)continue;
+        const heading=/^(?:[二三四五]、|參、散會)/.test(line);
+        const next=section && /^(?:\d+[.．、]|[（(][一二三四五六七八九十\d]+[）)])/.test(line);
+        if(heading||next){
+            if(item&&!resolved)return item;
+            item='';resolved=false;
+            if(heading){section=line.startsWith('參')?'':line;continue}
+        }
+        if(!section||/^[（(]?無[）)]?[。.]?$/.test(line))continue;
+        if(!item)item=line;
+        if(/^決議[：:]\s*[^。．、\s]/.test(line))resolved=true;
+    }
+    return '';
+}
 task('finalize',()=>{
     const text=$('editor').value.trim();
     if(!text||/待確認|待核對|待補/.test(text))throw Error('請補齊或修正待確認、待核對及待補欄位。');
     if(!text.includes(verificationDate(meeting.date)))throw Error('內文日期與會議資料不符，請核對。');
     if(text===build(meeting,blank))throw Error('請先填寫會議內容。');
+    const missing=missingDecision(text);
+    if(missing)throw Error('請在「'+missing.slice(0,40)+'」下方另起一行填寫「決議：」及內容。');
     if(finalDoc)URL.revokeObjectURL($('download').href);
     finalDoc=makeWord(text);
     $('download').href=URL.createObjectURL(finalDoc);
