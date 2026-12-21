@@ -106,6 +106,7 @@ $('edit').onclick=()=>{if(!published)stage('review')};
 $('draftSave').onclick=()=>{
     const a=document.createElement('a');a.href=URL.createObjectURL(makeWord($('editor').value));a.download=meeting.date+'_草稿.docx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 };
+const excludedAttachments=new WeakSet();
 function resetApproval(){$('approve').checked=false;$('publish').disabled=true}
 function checkDraft(text,refs){
     const missing=refs.filter((f,i)=>!new RegExp('附件\\s*'+numbering[i]+'(?![一二三四五六七八九十])').test(text));
@@ -156,7 +157,14 @@ task('finalize',()=>{
     $('preview').textContent=text;
     $('selection').replaceChildren(...files.map((f,i)=>{
         const l=document.createElement('label'),check=document.createElement('input');
-        check.type='checkbox';check.onchange=resetApproval;l.append(check,' '+numbered(f,i));return l;
+        check.type='checkbox';
+        check.checked=!excludedAttachments.has(f);
+        check.onchange=()=>{
+            if(check.checked)excludedAttachments.delete(f);
+            else excludedAttachments.add(f);
+            resetApproval();
+        };
+        l.append(check,' '+numbered(f,i));return l;
     }));
     if(!files.length)$('selection').textContent='未加入附件';
     resetApproval();stage('final');
