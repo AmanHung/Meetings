@@ -95,6 +95,7 @@ async function generate(ai){
         if(JSON.stringify(refs).length>25000000||refs.reduce((s,f)=>s+(f.text||'').length,text.length)>300000)throw Error('資料過大，請精簡至 30 萬字以內。');
         body=(await request({action:'draft',consent:true,text,files:refs})).body;
         if(!body?.trim()) throw Error('未收到草稿，請重試。');
+        body=checkDraft(body,refs);
     }
     meeting=v;reviewVersion=version;dirty=true;$('editor').value=build(v,body);
     stage('review');
@@ -106,23 +107,40 @@ $('draftSave').onclick=()=>{
     const a=document.createElement('a');a.href=URL.createObjectURL(makeWord($('editor').value));a.download=meeting.date+'_草稿.docx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 };
 function resetApproval(){$('approve').checked=false;$('publish').disabled=true}
-function missingDecision(text){
+function checkDraft(text,refs){
+    const missing=refs.filter((f,i)=>!new RegExp('附件\\s*'+numbering[i]+'(?![一二三四五六七八九十])').test(text));
+    if(missing.length)text+='\n\n待確認：下列附件未明確引用，請核對議程並補列或移除此提醒。\n'+missing.map(f=>f.name).join('\n');
+    return scanDecisions(text,true);
+}
+function missingDecision(text){return scanDecisions(text,false)}
+function scanDecisions(text,repair){
+    const out=[];
     let section='',item='',resolved=false;
-    for(const raw of [...text.split(/\r?\n/),'參、散會']){
+    for(const raw of [...text.split(/\r?\n/),null]){
+        if(raw===null){
+            if(item&&!resolved){
+                if(!repair)return item;
+                out.push('　　決議：待確認');
+            }
+            break;
+        }
         const line=raw.trim();
-        if(!line)continue;
-        const heading=/^(?:[二三四五]、|參、散會)/.test(line);
+        const heading=/^(?:[二三四五]、|參、散會|待確認：下列附件)/.test(line);
         const next=section && /^(?:\d+[.．、]|[（(][一二三四五六七八九十\d]+[）)])/.test(line);
         if(heading||next){
-            if(item&&!resolved)return item;
+            if(item&&!resolved){
+                if(!repair)return item;
+                out.push('　　決議：待確認');
+            }
             item='';resolved=false;
-            if(heading){section=line.startsWith('參')?'':line;continue}
+            if(heading){section=/^[二三四五]、/.test(line)?line:'';out.push(raw);continue}
         }
-        if(!section||/^[（(]?無[）)]?[。.]?$/.test(line))continue;
+        out.push(raw);
+        if(!line||!section||/^[（(]?(?:無|待確認)[）)]?[。.]?$/.test(line))continue;
         if(!item)item=line;
         if(/^決議[：:]\s*[^。．、\s]/.test(line))resolved=true;
     }
-    return '';
+    return repair?out.join('\n'):'';
 }
 task('finalize',()=>{
     const text=$('editor').value.trim();

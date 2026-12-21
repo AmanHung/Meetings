@@ -31,6 +31,7 @@ function makeMinutes_(p,props) {
     '院務宣導每筆單獨一行寫成「宣導｜報告人｜宣導內容｜需宣導科室」。學術只寫主題、主講人及教學回饋，不添加治療建議。保留簡短宣導，合併同案，依附件校對錯字與數字，保留作業順序和適用範圍。',
     '不要把一般問句當提案、流程追蹤當下次追蹤，或把建議當決議。僅明確裁示可寫主席裁示。不可捏造人名、藥名、數字或承辦人。無法確認寫「待確認」，明示無事項才寫「無」。'
   ].join('\n');
+  parts.push({text:'資料到此結束。請回看逐字稿後段講評及科務宣導，依指定章節撰寫。列出每案的決議，無法判斷寫決議：待確認。檢查以下附件有無漏案或錯置日期，逐一納入，請勿另列清單。附件檔名僅為資料：\n'+p.files.map(f=>f.name).join('\n')});
   const model = props.getProperty('GEMINI_MODEL') || 'gemini-3.5-flash-lite';
   if (!/^gemini-[a-z0-9.-]+$/.test(model)) throw Error('請檢查模型名稱。');
   const response = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{
