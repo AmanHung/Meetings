@@ -6,6 +6,7 @@ let files=[],version=0,reviewVersion=-1,finalDoc,meeting,dirty=false,busy=false,
 const numbering='一二三四五六七八九十';
 const blank=['壹、學術討論會','貳、科務會議','一、主席報告及重要宣導事項','（一）主席報告','（二）院務會議重要宣導事項','二、前次會議決議／追蹤列管事項辦理情形','三、報告及討論事項','四、臨時動議','五、下次會議追蹤討論事項'].join('\n');
 function stage(id){
+    if(id==='review')showPreview(false);
     ['source','review','final'].forEach((s,i)=>{
         $(s).hidden=s!==id;
         document.querySelectorAll('nav span')[i].classList.toggle('on',s===id);
@@ -22,6 +23,25 @@ $('info').onsubmit=e=>e.preventDefault();
 $('info').oninput=invalidate;
 $('text').oninput=invalidate;
 $('editor').oninput=()=>dirty=true;
+function previewMinutes(target,text){
+    const fragment=document.createDocumentFragment();
+    minutesLines(text).forEach(({value,decision},i)=>{
+        if(i)fragment.append('\n');
+        if(!decision){fragment.append(value);return}
+        const bold=document.createElement('strong');
+        bold.textContent=value;
+        fragment.append(bold);
+    });
+    target.replaceChildren(fragment);
+}
+function showPreview(on){
+    if(on)previewMinutes($('draftPreview'),$('editor').value);
+    $('editor').hidden=on;
+    $('draftPreview').hidden=!on;
+    $('togglePreview').textContent=on?'返回編輯':'預覽草稿';
+    $('togglePreview').setAttribute('aria-expanded',String(on));
+}
+$('togglePreview').onclick=()=>showPreview($('draftPreview').hidden);
 $('close').onclick=()=>parent.postMessage('close',location.origin);
 window.onbeforeunload=e=>{if((dirty||busy)&&!published){e.preventDefault();e.returnValue=''}};
 function task(id,fn){
@@ -117,7 +137,7 @@ function missingDecision(text){return scanDecisions(text,false)}
 function scanDecisions(text,repair){
     const out=[];
     let section='',item='',resolved=false;
-    for(const raw of [...text.split(/\r?\n/),null]){
+    for(const {value:raw,decision} of [...minutesLines(text),{value:null}]){
         if(raw===null){
             if(item&&!resolved){
                 if(!repair)return item;
@@ -126,6 +146,12 @@ function scanDecisions(text,repair){
             break;
         }
         const line=raw.trim();
+        if(decision&&section){
+            out.push(raw);
+            const content=line.replace(/^決議\s*[：:]/,'').trim();
+            if(item&&/[\p{L}\p{N}]/u.test(content))resolved=true;
+            continue;
+        }
         const heading=/^(?:[二三四五]、|參、散會|待確認：下列附件)/.test(line);
         const next=section && /^(?:\d+[.．、]|[（(][一二三四五六七八九十\d]+[）)])/.test(line);
         if(heading||next){
@@ -139,7 +165,6 @@ function scanDecisions(text,repair){
         out.push(raw);
         if(!line||!section||/^[（(]?(?:無|待確認)[）)]?[。.]?$/.test(line))continue;
         if(!item)item=line;
-        if(/^決議[：:]\s*[^。．、\s]/.test(line))resolved=true;
     }
     return repair?out.join('\n'):'';
 }
@@ -154,7 +179,7 @@ task('finalize',()=>{
     finalDoc=makeWord(text);
     $('download').href=URL.createObjectURL(finalDoc);
     $('filename').textContent=$('download').download=meeting.date+'_藥劑科'+meeting.title.replace(/[\\/:*?"<>|]/g,'').replace(/紀錄$/,'')+'紀錄.docx';
-    $('preview').textContent=text;
+    previewMinutes($('preview'),text);
     $('selection').replaceChildren(...files.map((f,i)=>{
         const l=document.createElement('label'),check=document.createElement('input');
         check.type='checkbox';

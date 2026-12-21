@@ -18,7 +18,9 @@ button,a{cursor:pointer;padding:10px 16px;border:0;border-radius:9px;color:#115e
 #preview{white-space:pre-wrap;overflow-wrap:anywhere;font:17px/1.85 '標楷體',serif;padding:16px 0;border-top:1px solid #dae6e7}
 fieldset{border:0;margin:0;padding:0;min-width:0}.pair>*{min-width:0}#access{max-width:420px}#result{color:#065f46;font-weight:bold}a:focus,button:focus,input:focus,textarea:focus{outline:2px solid #14b8a6}
 @media(max-width:700px){.grid{grid-template-columns:1fr}section{padding:15px}nav{font-size:13px}h1{font-size:18px}}
-</style><script defer src="fflate.js"></script><script defer src="files.js"></script><script defer src="compose.js"></script></head>
+#draftPreview{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.8;padding:12px 0}
+#preview strong,#draftPreview strong{font-weight:700}
+</style><script defer src="fflate.js"></script><script defer src="files.js?v=decision1"></script><script defer src="compose.js?v=decision1"></script></head>
 <body>
 <header><h1>藥劑科　製作會議紀錄</h1><button id="close">返回清單</button></header>
 <main><nav><span>1　會議資料</span><span>2　審閱草稿</span><span>3　定稿公告</span></nav>
@@ -30,7 +32,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}.pair>*{min-width:0}#access{max
 <label>會議名稱<input name="title" maxlength="45" required value="學術討論會暨科務會議"></label>
 <div class="pair"><label>開始時間<input name="start" type="time"></label><label>散會時間<input name="end" type="time"></label></div>
 <label>地點<input name="place" value="藥劑科會議室"></label>
-<div class="pair"><label>主席<input name="chair"></label><label>紀錄人<input name="writer"></label></div>
+<div class="pair"><label>主席<input name="chair" value="洪一仁主任"></label><label>紀錄人<input name="writer"></label></div>
 <label>出席人員<input name="people" value="如簽到表"></label>
 </form></section>
 <section><h2>逐字稿與附件</h2>
@@ -43,9 +45,11 @@ fieldset{border:0;margin:0;padding:0;min-width:0}.pair>*{min-width:0}#access{max
 <small>Office 檔中的圖片不會解析。草稿只留在本分頁，關閉前請下載。</small>
 </section></div>
 <section id="review" hidden>
-<div class="row"><h2>校對會議紀錄</h2><button id="draftSave">下載草稿</button></div>
+<div class="row"><h2>校對會議紀錄</h2><div><button id="togglePreview" aria-controls="draftPreview" aria-expanded="false">預覽草稿</button> <button id="draftSave">下載草稿</button></div></div>
 <p class="info">每個討論案請分別編號，另起一行填寫「決議：」及內容。純報告經核對後可寫「決議：本案為報告事項，無另作決議」。請核對人名、日期、附件與主席裁示，並處理所有「待確認」。</p>
 <textarea id="editor" aria-label="會議紀錄草稿"></textarea>
+<div id="draftPreview" hidden></div>
+<small>預覽及 Word 會自動將決議整行加粗。決議若需分行，請在續行前縮排。</small>
 <div class="row"><button id="back">返回資料</button><button id="finalize" class="primary">確認定稿並產生 Word</button></div></section>
 <section id="final" hidden><h2 id="filename"></h2><div id="preview"></div>
 <h2>公告附件</h2><p class="info">附件預設全部勾選。請取消勾選不公開的附件。逐字稿不會列入公告。</p>

@@ -33,6 +33,21 @@ async function extract(file){
     if(!text)throw Error(file.name+' 沒有可讀文字，請轉成 PDF 或文字檔。');
     return text;
 }
+function minutesLines(text){
+    let inDecision=false;
+    let indent=0;
+    return text.split(/\r?\n/).map(value=>{
+        const line=value.trim();
+        const start=/^決議\s*[：:]/.test(line);
+        const depth=value.length-value.trimStart().length;
+        const continuation=inDecision && depth>0 &&
+            !(depth<=indent && /^(?:\d+[.．、]|[（(][一二三四五六七八九十\d]+[）)])/.test(line)) &&
+            !/^(?:[一二三四五壹貳參]、|討論要點|說明|報告人|案由|宣導｜)/.test(line);
+        if(start)indent=depth;
+        inDecision=start||Boolean(continuation&&line);
+        return {value,decision:inDecision};
+    });
+}
 function makeWord(text){
     const esc=v=>v.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
     function para(value,title=false,bold=false){
@@ -44,11 +59,11 @@ function makeWord(text){
     }
     let body='',rows=[];
     const flush=()=>{if(rows.length){body+=table(rows);rows=[]}};
-    text.split(/\r?\n/).forEach((s,i)=>{
+    minutesLines(text).forEach(({value:s,decision},i)=>{
         const cells=s.split('｜');
         if(cells[0]==='宣導'&&cells.length===4){rows.push(cells.slice(1));return}
         flush();
-        if(s.trim())body+=para(s,i<2,/^(?:[壹貳一二三四五]、|（[一二]）|\d+\.\s)/.test(s));
+        if(s.trim())body+=para(s,i<2,decision||/^(?:[壹貳一二三四五]、|（[一二]）|\d+\.\s)/.test(s));
     });flush();
     const xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
     return new Blob([zipSync({
